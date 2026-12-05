@@ -51,6 +51,11 @@ def _clean_directory(value: str) -> str:
     raw = os.path.abspath(raw)
     if raw in ("/", "/proc", "/sys", "/dev"):
         raise ValueError("不能使用系统根目录或虚拟文件系统目录")
+    # 仅允许应用数据目录和 /volN 存储池；禁止 /etc、/tmp、/usr、/var、/root 等系统路径。
+    real = os.path.realpath(raw)
+    allowed = [os.path.realpath(DEFAULT_DB_DIR)] + [f"/vol{i}" for i in range(1, 13)]
+    if not any(real == root or real.startswith(root.rstrip("/") + "/") for root in allowed):
+        raise ValueError("历史数据库目录必须位于应用数据目录或 /volN 存储池内")
     return raw
 
 
@@ -141,6 +146,8 @@ def set_directory(directory: str) -> dict[str, Any]:
         raise ValueError(f"无法创建数据库目录：{exc}") from exc
     if not os.path.isdir(target):
         raise ValueError("数据库路径不是目录")
+    # 创建后再次解析，防止目录在创建过程中被替换为指向卷外的符号链接。
+    target = _clean_directory(target)
     if not os.access(target, os.W_OK | os.X_OK):
         raise ValueError("数据库目录不可写")
     probe = os.path.join(target, ".diskhealth-write-test")

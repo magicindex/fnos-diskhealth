@@ -13,3 +13,5 @@ docs/.DS_Store
 diskhealth.fpk.sha256
 /diskhealth-v*.fpk
 /diskhealth-v*.fpk.sha256
+
+/com.cyberzero.diskhealth*.fpk

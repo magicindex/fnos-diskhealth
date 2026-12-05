@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import posixpath
+import socket
 import socketserver
 import secrets
 import ssl
@@ -30,10 +31,11 @@ STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 LICENSE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "LICENSE")
 PORT = int(os.environ.get("PORT", "8080"))
 GATEWAY_SOCKET = os.environ.get("DISKHEALTH_GATEWAY_SOCKET", "").strip()
+GATEWAY_SOCKET_FD = os.environ.get("GATEWAY_SOCKET_FD", "").strip()
 APP_BASE_PATH = os.environ.get("APP_BASE_PATH", "").strip().rstrip("/")
 AUTH_MODE = os.environ.get("AUTH_MODE", "cookie").strip().lower()
 GATEWAY_MODE = AUTH_MODE == "gateway" or bool(GATEWAY_SOCKET)
-APP_VERSION = os.environ.get("APP_VERSION", "1.10.47").strip() or "1.10.47"
+APP_VERSION = os.environ.get("APP_VERSION", "1.10.60").strip() or "1.10.60"
 APP_BUILD = os.environ.get("APP_BUILD", "2026-11-23").strip() or "2026-11-23"
 APP_NAME = "RAID 阵列健康"
 APP_SUBTITLE = "HARDWARE RAID・ARRAY MONITOR"
@@ -825,16 +827,21 @@ def main() -> None:
     history.load_config()
     monitor.start()
     if GATEWAY_SOCKET:
-        os.makedirs(os.path.dirname(os.path.abspath(GATEWAY_SOCKET)), exist_ok=True)
-        try:
-            os.unlink(GATEWAY_SOCKET)
-        except FileNotFoundError:
-            pass
-        server = ThreadingUnixServer(GATEWAY_SOCKET, Handler)
-        try:
-            os.chmod(GATEWAY_SOCKET, 0o666)
-        except OSError:
-            pass
+        if GATEWAY_SOCKET_FD:
+            server = ThreadingUnixServer(GATEWAY_SOCKET, Handler, bind_and_activate=False)
+            server.socket = socket.socket(fileno=int(GATEWAY_SOCKET_FD))
+            server.server_activate()
+        else:
+            os.makedirs(os.path.dirname(os.path.abspath(GATEWAY_SOCKET)), exist_ok=True)
+            try:
+                os.unlink(GATEWAY_SOCKET)
+            except FileNotFoundError:
+                pass
+            server = ThreadingUnixServer(GATEWAY_SOCKET, Handler)
+            try:
+                os.chmod(GATEWAY_SOCKET, 0o666)
+            except OSError:
+                pass
         sys.stderr.write(f"[disk-health] listening on unix:{GATEWAY_SOCKET}\n")
     else:
         server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)

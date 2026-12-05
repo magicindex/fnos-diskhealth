@@ -1,0 +1,24 @@
+#!/bin/bash
+# 仅供 diskhealth 用户通过 sudo 调用的受控特权助手。
+set -u
+APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+case "${1:-}" in
+  perccli) shift; exec "$APP_DIR/bin/perccli64" "$@" ;;
+  smartctl) shift; exec /usr/sbin/smartctl "$@" ;;
+  zpool) shift; exec /usr/sbin/zpool "$@" ;;
+  ensure-bus)
+    mkdir -p /dev/bus
+    dev_text="$(cat /sys/class/misc/megaraid_sas_ioctl_node/dev 2>/dev/null || true)"
+    major="${dev_text%%:*}"
+    [ -n "$major" ] || major=240
+    i=0
+    while [ "$i" -lt 8 ]; do
+      node="/dev/bus/$i"
+      if [ ! -e "$node" ]; then mknod "$node" c "$major" "$i" 2>/dev/null || true; fi
+      chmod 600 "$node" 2>/dev/null || true
+      i=$((i + 1))
+    done
+    exit 0
+    ;;
+  *) exit 64 ;;
+esac

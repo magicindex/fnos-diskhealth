@@ -1,5 +1,9 @@
 #!/bin/bash
 set -u
+if [ "$(id -u)" = "0" ]; then
+  rm -f /etc/sudoers.d/diskhealth 2>/dev/null || true
+  rm -rf "${TRIM_APPDEST:-}/run" 2>/dev/null || true
+fi
 APP_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "${TRIM_PKGVAR:-/tmp/diskhealth}/data" 2>/dev/null || true
 case "$(basename "$0")" in

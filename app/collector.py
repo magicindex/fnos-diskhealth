@@ -20,7 +20,7 @@ import mdraid
 import zfsraid
 import raid
 import smart
-from util import clear_run_cache, iso_now, natural_key, now, read_text, strip, to_int
+from util import clear_run_cache, iso_now, natural_key, now, read_text, run, strip, to_int
 
 DATA_DIR = os.environ.get("DATA_DIR", "/data")
 REFRESH_INTERVAL = max(30, to_int(os.environ.get("REFRESH_INTERVAL")) or 120)
@@ -29,6 +29,12 @@ SMART_WORKERS = max(2, min(8, to_int(os.environ.get("SMART_WORKERS")) or 6))
 
 def ensure_bus_nodes() -> list[str]:
     """为 smartctl 的 MegaRAID 直通模式创建 /dev/bus/N 字符设备。"""
+    helper = os.environ.get("PRIVHELPER_PATH")
+    if helper:
+        rc, out, err = run(["/usr/bin/sudo", "-n", helper, "ensure-bus"], timeout=20)
+        if rc != 0:
+            return [f"无法创建 /dev/bus：{(err or out).strip() or rc}"]
+        return []
     messages: list[str] = []
     major = 240
     dev_text = strip(read_text("/sys/class/misc/megaraid_sas_ioctl_node/dev"))

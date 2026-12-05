@@ -1,28 +1,38 @@
-# RAID 阵列健康 v1.10.47
+# RAID 阵列健康 v1.10.60
 
-## 本次变更
+## 审核问题修复
 
-- **应用图标统一**：重新生成 `ICON.PNG`、`ICON_256.PNG` 与 `app/ui/images/icon_*`，桌面入口与软件内部四方块 Logo 一致
-- **AI 历史分析记录**：
-  - 分析结果自动保存
-  - 支持手动保存确认
-  - 历史记录查看、删除、单条导出
-  - 历史记录全部导出 JSON
-  - 选择两条历史记录并排对比
-  - 普通用户仅能访问自己的记录，管理员可管理全部
-  - 删除操作写入审计日志
-- 沿用 v1.10.46 的飞牛桌面入口「仅管理员」默认设置
-- Release 附件仅保留安装包与 SHA256SUMS，不上传截图
+- **Web 进程不再以 root 运行**
+  - 生命周期脚本以 root 完成目录和 sudoers 准备
+  - `cmd/main` 使用 `setpriv` 降权到 `diskhealth` 用户后启动 Python Web/采集进程
+  - 已实测进程 UID 为 `diskhealth`（825），不是 root
+  - 硬件访问改为受限特权助手 `bin/privhelper`，仅通过 sudo 执行 perccli / smartctl / zpool / /dev/bus 准备
+- **文件接口路径限制**
+  - 历史数据库目录仅允许应用数据目录或 `/vol1`–`/vol12` 存储池
+  - 拒绝 `/etc`、`/tmp`、`/root`、`/usr`、`/var` 等系统路径
+  - 使用 `realpath` 校验，阻止 `../` 和符号链接逃逸
+  - 创建目录后再次校验，避免创建过程中被替换
+- 修复网关访问：应用根目录创建真实 `app.sock`，通过继承 FD 交给非 root 服务进程
+- 商店版网关路径与飞牛生成的 fnDomain 对齐：`/app/com-cyberzero-diskhealth-main`
+- 实际访问地址：`/app/com-cyberzero-diskhealth-main`
+- 继续使用飞牛开发者证书签名，包名 `com.cyberzero.diskhealth`
+
+## 安装包
+
+```text
+com.cyberzero.diskhealth_1.10.60_amd64.fpk
+SHA256：1fb354bf6c74e7920d4924bbfad9cd17dee7531faf08ca960a7cf9161aaa2b22
+```
 
 ## 安装与升级
 
 ```bash
-fnos-cli app install-fpk diskhealth-v1.10.47.fpk --volume-id 1 --yes
+fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.60_amd64.fpk --volume-id 1 --yes
 ```
 
-- 升级前备份重要数据并保留旧安装包
-- 优先应用中心覆盖升级，不要先卸载应用
-- 应用数据与安全码配置目录会保留
+- 商店版包名为 `com.cyberzero.diskhealth`
+- 与旧的本机 `diskhealth` 包属于不同应用身份，不会覆盖旧包
+- 应用数据位于新包名对应目录
 
 ## 许可证
 

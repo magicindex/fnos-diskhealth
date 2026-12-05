@@ -1,5 +1,24 @@
 #!/bin/bash
 set -u
+APP_DIR="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+APP_USER="diskhealth"
+RUN_DIR="$APP_DIR/run"
+prepare_runtime() {
+  if [ "$(id -u)" != "0" ]; then return 0; fi
+  mkdir -p "$RUN_DIR" 2>/dev/null || true
+  chown "$APP_USER:$APP_USER" "$RUN_DIR" 2>/dev/null || chown "$APP_USER:AppUsers" "$RUN_DIR" 2>/dev/null || true
+  chmod 0755 "$RUN_DIR" 2>/dev/null || true
+  rm -f "$APP_DIR/app.sock" 2>/dev/null || true
+  SUDOERS="/etc/sudoers.d/diskhealth"
+  if [ -d /etc/sudoers.d ] && [ -x /usr/bin/sudo ]; then
+    TEMP="${SUDOERS}.tmp.$$"
+    printf '%s ALL=(root) NOPASSWD: %s/bin/privhelper\n' "$APP_USER" "$APP_DIR" > "$TEMP" 2>/dev/null || return 0
+    chmod 0440 "$TEMP" 2>/dev/null || true
+    if [ -x /usr/sbin/visudo ] && ! /usr/sbin/visudo -cf "$TEMP" >/dev/null 2>&1; then rm -f "$TEMP"; return 0; fi
+    mv -f "$TEMP" "$SUDOERS" 2>/dev/null || rm -f "$TEMP"
+  fi
+}
+prepare_runtime
 APP_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "${TRIM_PKGVAR:-/tmp/diskhealth}/data" 2>/dev/null || true
 case "$(basename "$0")" in

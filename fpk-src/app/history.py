@@ -39,7 +39,7 @@ _last_prune = 0.0
 _initialized = False
 
 
-def _clean_directory(value: str) -> str:
+def _clean_directory(value: str, storage_only: bool = False) -> str:
     raw = str(value or "").strip()
     if not raw:
         raw = DEFAULT_DB_DIR
@@ -51,6 +51,13 @@ def _clean_directory(value: str) -> str:
     raw = os.path.abspath(raw)
     if raw in ("/", "/proc", "/sys", "/dev"):
         raise ValueError("不能使用系统根目录或虚拟文件系统目录")
+    # 仅允许应用数据目录和 /volN 存储池；禁止 /etc、/tmp、/usr、/var、/root 等系统路径。
+    real = os.path.realpath(raw)
+    allowed = [f"/vol{i}" for i in range(1, 13)]
+    if not storage_only:
+        allowed.insert(0, os.path.realpath(DEFAULT_DB_DIR))
+    if not any(real == root or real.startswith(root.rstrip("/") + "/") for root in allowed):
+        raise ValueError("历史数据库目录仅允许位于 /vol1–/vol12 存储池内")
     return raw
 
 
@@ -61,7 +68,7 @@ def load_config() -> str:
     try:
         with open(DB_CONFIG_PATH, "r", encoding="utf-8") as fh:
             saved = json.load(fh)
-        candidate = _clean_directory(saved.get("directory") or "")
+        candidate = _clean_directory(saved.get("directory") or "", storage_only=True)
         if os.path.isdir(candidate):
             directory = candidate
     except (OSError, ValueError, TypeError, json.JSONDecodeError):
@@ -134,13 +141,15 @@ def info() -> dict[str, Any]:
 def set_directory(directory: str) -> dict[str, Any]:
     """更新 history.db 所在目录并持久化，立即切换到新数据库。"""
     global _db_dir, DB_PATH, _initialized, _last_prune
-    target = _clean_directory(directory)
+    target = _clean_directory(directory, storage_only=True)
     try:
         os.makedirs(target, mode=0o700, exist_ok=True)
     except OSError as exc:
         raise ValueError(f"无法创建数据库目录：{exc}") from exc
     if not os.path.isdir(target):
         raise ValueError("数据库路径不是目录")
+    # 创建后再次解析，防止目录在创建过程中被替换为指向卷外的符号链接。
+    target = _clean_directory(target)
     if not os.access(target, os.W_OK | os.X_OK):
         raise ValueError("数据库目录不可写")
     probe = os.path.join(target, ".diskhealth-write-test")

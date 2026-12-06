@@ -2,11 +2,17 @@
 set -u
 APP_DIR="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
 APP_USER="diskhealth"
+APP_NAME="${TRIM_APPNAME:-$(basename "$APP_DIR")}"
+DATA_ROOT="${TRIM_PKGVAR:-/usr/local/apps/@appdata/$APP_NAME}"
+CONF_ROOT="${TRIM_APPCONF:-/usr/local/apps/@appconf/$APP_NAME}"
+TMP_ROOT="${TRIM_APPTMP:-/usr/local/apps/@apptemp/$APP_NAME}"
 RUN_DIR="$APP_DIR/run"
 prepare_runtime() {
   if [ "$(id -u)" != "0" ]; then return 0; fi
-  mkdir -p "$RUN_DIR" 2>/dev/null || true
+  mkdir -p "$RUN_DIR" "$DATA_ROOT/data" "$CONF_ROOT" "$TMP_ROOT" 2>/dev/null || true
+  chown -R "$APP_USER:$APP_USER" "$DATA_ROOT" "$CONF_ROOT" "$TMP_ROOT" 2>/dev/null || chown -R "$APP_USER:AppUsers" "$DATA_ROOT" "$CONF_ROOT" "$TMP_ROOT" 2>/dev/null || true
   chown "$APP_USER:$APP_USER" "$RUN_DIR" 2>/dev/null || chown "$APP_USER:AppUsers" "$RUN_DIR" 2>/dev/null || true
+  chmod 0750 "$DATA_ROOT" "$CONF_ROOT" "$TMP_ROOT" 2>/dev/null || true
   chmod 0755 "$RUN_DIR" 2>/dev/null || true
   rm -f "$APP_DIR/app.sock" 2>/dev/null || true
   SUDOERS="/etc/sudoers.d/diskhealth"

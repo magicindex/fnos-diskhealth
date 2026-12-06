@@ -6,6 +6,7 @@ import os
 import re
 from typing import Any
 
+import os
 from util import run_cached, strip
 
 
@@ -37,7 +38,8 @@ def _state_health(state: str) -> str:
 
 
 def collect(log) -> tuple[list[dict[str, Any]], list[str]]:
-    rc, out, err = run_cached(["/usr/sbin/zpool", "list", "-Hp", "-o", "name,size,alloc,free,health"], timeout=20)
+    zpool = os.environ.get("ZPOOL_PATH") or "/usr/sbin/zpool"
+    rc, out, err = run_cached([zpool, "list", "-Hp", "-o", "name,size,alloc,free,health"], timeout=20)
     if rc != 0:
         log(f"ZFS 池枚举失败：{strip(err) or 'zpool 返回错误'}")
         return [], []
@@ -63,7 +65,7 @@ def collect(log) -> tuple[list[dict[str, Any]], list[str]]:
             "members": [],
         }
 
-    rc, out, err = run_cached(["/usr/sbin/zpool", "status", "-P"], timeout=20)
+    rc, out, err = run_cached([zpool, "status", "-P"], timeout=20)
     if rc != 0:
         log(f"ZFS 状态读取失败：{strip(err) or 'zpool status 返回错误'}")
         return [], []

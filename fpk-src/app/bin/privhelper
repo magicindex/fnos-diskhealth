@@ -4,8 +4,27 @@ set -u
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 case "${1:-}" in
   perccli) shift; exec "$APP_DIR/bin/perccli64" "$@" ;;
-  smartctl) shift; exec /usr/sbin/smartctl "$@" ;;
-  zpool) shift; exec /usr/sbin/zpool "$@" ;;
+  storcli)
+    shift
+    for bin in /opt/MegaRAID/storcli/storcli64 /usr/local/bin/storcli64 /usr/sbin/storcli64 /usr/bin/storcli64; do
+      [ -x "$bin" ] && exec "$bin" "$@"
+    done
+    exit 127
+    ;;
+  smartctl)
+    shift
+    case " $* " in
+      *" --test "*|*" -t "*|*" -s "*|*" --set "*|*" --save "*|*" -X "*|*" --smart="*) exit 64 ;;
+    esac
+    exec /usr/sbin/smartctl "$@"
+    ;;
+  zpool)
+    shift
+    case "${1:-}" in
+      list|status|get) exec /usr/sbin/zpool "$@" ;;
+      *) exit 64 ;;
+    esac
+    ;;
   ensure-bus)
     mkdir -p /dev/bus
     dev_text="$(cat /sys/class/misc/megaraid_sas_ioctl_node/dev 2>/dev/null || true)"

@@ -8,6 +8,27 @@ from typing import Any
 from util import extract_json, natural_key, normalize_text, run, strip, to_int
 
 PERCCLI = os.environ.get("PERCCLI_PATH") or "/usr/local/bin/perccli64"
+STORCLI = os.environ.get("STORCLI_PATH") or ""
+_ACTIVE_TOOL: str | None = None
+
+
+def _tools() -> list[str]:
+    candidates = [
+        PERCCLI,
+        STORCLI,
+        "/usr/local/bin/perccli64",
+        "/opt/MegaRAID/perccli/perccli64",
+        "/usr/sbin/perccli64",
+        "/opt/MegaRAID/storcli/storcli64",
+        "/usr/local/bin/storcli64",
+        "/usr/sbin/storcli64",
+        "/usr/bin/storcli64",
+    ]
+    result: list[str] = []
+    for item in candidates:
+        if item and item not in result and os.access(item, os.X_OK):
+            result.append(item)
+    return result
 
 STATE_LABELS = {
     "Onln": "在线",
@@ -45,16 +66,22 @@ class PercError(RuntimeError):
 
 
 def available() -> bool:
-    return os.access(PERCCLI, os.X_OK)
+    return bool(_tools())
 
 
-def _json(args: list[str], timeout: int = 60) -> dict[str, Any]:
-    rc, out, err = run([PERCCLI, *args], timeout=timeout)
+def _run_json(tool: str, args: list[str], timeout: int = 60) -> dict[str, Any]:
+    rc, out, err = run([tool, *args], timeout=timeout)
     payload = extract_json(out)
     if payload is None:
         detail = strip(err) or strip(out)[-200:] or "无输出"
-        raise PercError(f"perccli {' '.join(args)} 失败：{detail}")
+        raise PercError(f"{os.path.basename(tool)} {' '.join(args)} 失败：{detail}")
     return payload
+
+
+def _json(args: list[str], timeout: int = 60) -> dict[str, Any]:
+    if not _ACTIVE_TOOL:
+        raise PercError("RAID 管理工具尚未初始化")
+    return _run_json(_ACTIVE_TOOL, args, timeout=timeout)
 
 
 def _response(payload: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -84,26 +111,54 @@ def _value(data: dict[str, Any], *keys: str) -> str:
     return ""
 
 
-def enumerate_controllers(log) -> tuple[list[dict[str, Any]], list[str]]:
-    """返回 (控制器列表, 警告)。支持多张 MegaRAID / PERC 卡。"""
-    if not available():
-        log("未找到 perccli64，跳过 MegaRAID 采集")
-        return [], ["未找到 perccli64，RAID 卡数据不可用"]
-
+def _pci_raid_info() -> str:
+    """返回 PCI 上的 LSI/Broadcom RAID 控制器，便于定位工具缺失或模式不匹配。"""
     try:
-        payload = _json(["show", "J"])
-        data, _status = _response(payload)
-    except PercError as exc:
-        log(str(exc))
-        return [], [str(exc)]
+        rc, out, err = run(["lspci", "-nn"], timeout=10)
+        if rc != 0:
+            return ""
+        lines = [line.strip() for line in out.splitlines() if line.strip()]
+        found = [line for line in lines if any(k in line.lower() for k in ("raid bus controller", "megaraid", "lsi", "broadcom"))]
+        return "；".join(found[:3])
+    except Exception:
+        return ""
 
-    count = to_int(data.get("Number of Controllers")) or 0
-    overview = {to_int(item.get("Ctl")): item for item in (data.get("System Overview") or []) if isinstance(item, dict)}
-    if count <= 0:
-        return [], ["服务器未检测到 MegaRAID / PERC 控制器"]
+
+def enumerate_controllers(log) -> tuple[list[dict[str, Any]], list[str]]:
+    """返回 (控制器列表, 警告)。支持多张 MegaRAID / PERC / LSI storcli 卡。"""
+    global _ACTIVE_TOOL
+    tools = _tools()
+    if not tools:
+        log("未找到 perccli64 / storcli64，跳过 RAID 采集")
+        return [], ["未找到 perccli64 或 storcli64，RAID 卡数据不可用"]
+    warnings: list[str] = []
+    data: dict[str, Any] = {}
+    overview: dict[int, dict[str, Any]] = {}
+    count = 0
+    for tool in tools:
+        try:
+            payload = _run_json(tool, ["show", "J"])
+            candidate, _status = _response(payload)
+            candidate_count = to_int(candidate.get("Number of Controllers")) or 0
+            if candidate_count > 0:
+                _ACTIVE_TOOL = tool
+                data = candidate
+                overview = {to_int(item.get("Ctl")): item for item in (candidate.get("System Overview") or []) if isinstance(item, dict)}
+                count = candidate_count
+                break
+            warnings.append(f"{os.path.basename(tool)} 未返回控制器")
+        except PercError as exc:
+            warnings.append(str(exc))
+            log(str(exc))
+    if count <= 0 or not _ACTIVE_TOOL:
+        pci = _pci_raid_info()
+        detail = "服务器未检测到 MegaRAID / PERC 控制器"
+        if pci:
+            detail += f"；PCI 发现：{pci}"
+        detail += "。请确认 9364-8i 处于 RAID 模式、megaraid_sas 驱动已加载，或安装 storcli64。"
+        return [], warnings + [detail]
 
     controllers: list[dict[str, Any]] = []
-    warnings: list[str] = []
     for index in range(count):
         try:
             try:

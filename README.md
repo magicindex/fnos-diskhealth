@@ -53,7 +53,7 @@
 - **fnOS 单点登录**：复用 NAS 用户 / 2FA，不建立本地账号密码。
 - **默认只读**：监控页面只执行 `perccli ... show` 与 `smartctl -a`；写操作必须通过管理员安全码控制台显式执行。
 
-## 本次修复（v1.10.65）
+## 本次修复（v1.10.66）
 
 - **ZFS 池识别**：HBA 直通卡下的 ZFS RAIDZ / mirror 池现在会显示在对应控制器卡片内，并标记成员盘的 `ZFS RAIDZ2` 等类型
 - **ZFS 解析修复**：兼容 zpool 转义换行/制表符，支持 `/dev/disk/by-partuuid/*` 成员路径
@@ -70,10 +70,10 @@
 
 ### 方式一：飞牛应用中心（FPK，推荐）
 
-安装包见 GitHub 的 **v1.10.65 Releases** 附件 `com.cyberzero.diskhealth_1.10.65_amd64.fpk`。在 fnOS 应用中心选择「手动安装」并选中该文件，或使用：
+安装包见 GitHub 的 **v1.10.66 Releases** 附件 `com.cyberzero.diskhealth_1.10.66_amd64.fpk`。在 fnOS 应用中心选择「手动安装」并选中该文件，或使用：
 
 ```bash
-fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.65_amd64.fpk --volume-id 1 --yes
+fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.66_amd64.fpk --volume-id 1 --yes
 ```
 
 安装后从应用中心打开「RAID 阵列健康」。入口是 **`/app/diskhealth`**：fnOS 统一网关先校验登录态，再把请求转发到应用内的 Unix Socket，所以**打开即走 fnOS 登录，不需要在页面里再登录一次**。
@@ -463,7 +463,7 @@ AI 分析会同时发送控制器参数、背板 / 扩展器、SES 槽位和磁�
 ### 全新安装
 
 ```bash
-fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.65_amd64.fpk --volume-id 1 --yes
+fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.66_amd64.fpk --volume-id 1 --yes
 ```
 
 安装后从应用中心打开，入口为 `/app/diskhealth`。
@@ -513,7 +513,7 @@ fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.65_amd64.fpk --volume-id 
 页脚新增：
 
 - 应用名 `RAID 阵列健康`
-- 当前版本 `v1.10.65`
+- 当前版本 `v1.10.66`
 - `© 2026 cyberzero`
 - 「关于」入口
 
@@ -624,7 +624,7 @@ fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.65_amd64.fpk --volume-id 
 | `AI_INSECURE_TLS` | `0` | AI 接口使用自签 HTTPS 时设为 `1` |
 | `AI_DATA_DIR` | 同 `DATA_DIR` | AI 配置与报告目录 |
 | `HISTORY_RETENTION_DAYS` | `180` | SQLite 历史保留天数 |
-| `APP_VERSION` | `1.10.65` | 页脚 / 关于弹窗显示的应用版本 |
+| `APP_VERSION` | `1.10.66` | 页脚 / 关于弹窗显示的应用版本 |
 | `APP_BUILD` | `2026-11-23` | 页脚 / 关于弹窗显示的构建日期 |
 
 `data/` 下会生成：
@@ -639,7 +639,7 @@ fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.65_amd64.fpk --volume-id 
 
 ```
 disk-health/
-├── com.cyberzero.diskhealth_1.10.65_amd64.fpk  # 本地打包产物，不提交仓库；见 Releases
+├── com.cyberzero.diskhealth_1.10.66_amd64.fpk  # 本地打包产物，不提交仓库；见 Releases
 ├── fpk-src/             # FPK 源：manifest / ui/config / cmd / icons
 │   ├── manifest
 │   ├── app/             # 安装到 ${TRIM_APPDEST} 的代码与静态资源
@@ -685,7 +685,7 @@ PYTHONPATH=app python3 -m unittest discover -s tests -v
 首次采集要逐块盘读 SMART，RAID 后的 SATA 盘可能单块就要几秒。FPK 看 `server.log`，Docker 看 `docker logs -f disk-health`；超过 2 分钟仍未完成，检查 `perccli64` 与 `/dev/bus/0` 是否可用。
 
 **控制器数量为 0 / 看不到 RAID 卡**
-本机是 LSI/Broadcom MegaRAID、Dell PERC。`perccli64` 仅支持这类卡；其他品牌（Adaptec / Areca / HighPoint）需要替换采集命令。确认 FPK 以 root 运行（`config/privilege`）或 Docker 以 privileged 运行，且 `/dev/megaraid_sas_ioctl_node` 存在。
+本机是 LSI/Broadcom MegaRAID、Dell PERC。应用会依次尝试 `perccli64` / `storcli64`；9364-8i 建议安装匹配版本的 `storcli64`。Web 进程本身不是 root，硬件访问由受限 helper 完成。若 9364-8i 为 IT/HBA 模式，它不会作为 MegaRAID 控制器出现，磁盘按直通盘显示。
 
 **SMART 为空或“休眠状态”**
 直连盘使用 `-n standby` 避免唤醒休眠盘；处于休眠时会标记为未知。RAID 卡后的盘不经过该保护。若所有盘都读不到，检查 `/dev/bus/N` 的 major 是否与 `/sys/class/misc/megaraid_sas_ioctl_node/dev` 一致（容器启动时会自动按该值创建）。

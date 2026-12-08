@@ -59,11 +59,12 @@ start_app() {
     nohup env DISKHEALTH_GATEWAY_SOCKET="$SOCKET" \
         APP_BASE_PATH="/app/diskhealth" \
         AUTH_MODE="gateway" \
-        APP_VERSION="1.10.65" \
+        APP_VERSION="1.10.66" \
         APP_BUILD="2026-11-23" \
         DATA_DIR="$DATA_DIR" \
         PERCCLI_PATH="$APP_DIR/bin/priv-perccli" \
         SMARTCTL_PATH="$APP_DIR/bin/priv-smartctl" \
+        STORCLI_PATH="$APP_DIR/bin/priv-storcli" \
         ZPOOL_PATH="$APP_DIR/bin/priv-zpool" \
         PRIVHELPER_PATH="$APP_DIR/bin/privhelper" \
         TZ="Asia/Shanghai" \

@@ -2368,7 +2368,7 @@
     return `<section class="topo-controller ${esc(controller.kind || "")}">
       <div class="topo-head">
         <div>
-          <div class="topo-title"><h4>${esc(controller.model || controller.id)}</h4><span class="chip">${esc(controller.kind_label || controller.kind || "")}</span>${badge(controller.health || "unknown", "sm")}</div>
+          <div class="topo-title"><h4>${esc(controller.model || controller.id)}</h4><span class="chip">${esc(controller.kind_label || controller.kind || "")}</span>${controller.card_type ? `<span class="chip">${esc(controller.card_type)}</span>` : ""}${controller.card_series ? `<span class="chip">${esc(controller.card_series)}</span>` : ""}${badge(controller.health || "unknown", "sm")}</div>
           <div class="topo-meta"><span>控制器 <b>${esc(controller.id || "—")}</b></span><span>磁盘 <b>${esc(controller.disk_count ?? 0)}</b> 块</span>${meta}</div>
         </div>
       </div>

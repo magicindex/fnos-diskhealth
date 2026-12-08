@@ -1,4 +1,4 @@
-# RAID 阵列健康 v1.10.66
+# RAID 阵列健康 v1.10.70
 
 ## 审核问题修复
 
@@ -16,20 +16,22 @@
 - 商店版网关路径与飞牛生成的 fnDomain 对齐：`/app/com-cyberzero-diskhealth-main`
 - 实际访问地址：`/app/com-cyberzero-diskhealth-main`
 - 干净安装后 `@appdata/.../data` 与 `@appconf/...` 归属 `diskhealth`，非 root Web 进程可保存设置
-- **LSI 9364-8i / storcli**：新增 storcli64 自动回退，支持 LSI/Broadcom RAID 控制器；工具缺失时输出 PCI/驱动排查提示
+- **LSI 9364-8i / storcli**：新增 storcli64 自动回退
+- **控制器信息展示**：控制器卡片增加卡类型、卡系列标签（如 MegaRAID / 9364-8i）
+- **诊断提示优化**：未检测到 RAID 时不再列出网卡等具体 PCI 设备，仅汇总 RAID 控制器类型/系列
 - 继续使用飞牛开发者证书签名，包名 `com.cyberzero.diskhealth`
 
 ## 安装包
 
 ```text
-com.cyberzero.diskhealth_1.10.66_amd64.fpk
-SHA256：beee55667c47fd74c032797e87757547541e4cb9209cdaa8530a2ee86ce74108
+com.cyberzero.diskhealth_1.10.70_amd64.fpk
+SHA256：6e91620a2b2b10e529b4f50a7048883f5ef78aaa1d72bbbe7f41f2a3960cb449
 ```
 
 ## 安装与升级
 
 ```bash
-fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.66_amd64.fpk --volume-id 1 --yes
+fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.70_amd64.fpk --volume-id 1 --yes
 ```
 
 - 商店版包名为 `com.cyberzero.diskhealth`

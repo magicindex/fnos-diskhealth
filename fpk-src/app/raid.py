@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from typing import Any
 
 from util import extract_json, natural_key, normalize_text, run, strip, to_int
@@ -111,14 +112,40 @@ def _value(data: dict[str, Any], *keys: str) -> str:
     return ""
 
 
+def _card_identity(model: str) -> tuple[str, str]:
+    """把控制器型号归并为卡类型和系列，便于列表展示。"""
+    text = normalize_text(model or "")
+    low = text.lower()
+    if "perc" in low:
+        card_type = "PERC"
+    elif "megaraid" in low or "lsi" in low or "broadcom" in low:
+        card_type = "MegaRAID"
+    elif "hba" in low or "sas" in low:
+        card_type = "SAS HBA"
+    else:
+        card_type = "RAID"
+    match = re.search(r"\b(93\d{2}-?\d*i?|94\d{2}-?\d*i?|H[78]\d{2}[A-Za-z]*|P[0-9]{3,4})\b", text, re.IGNORECASE)
+    series = match.group(1) if match else (text or "未知系列")
+    return card_type, series
+
+
 def _pci_raid_info() -> str:
-    """返回 PCI 上的 LSI/Broadcom RAID 控制器，便于定位工具缺失或模式不匹配。"""
+    """仅汇总 PCI RAID 控制器的类型/系列，不展示网卡等具体设备。"""
     try:
         rc, out, err = run(["lspci", "-nn"], timeout=10)
         if rc != 0:
             return ""
-        lines = [line.strip() for line in out.splitlines() if line.strip()]
-        found = [line for line in lines if any(k in line.lower() for k in ("raid bus controller", "megaraid", "lsi", "broadcom"))]
+        found: list[str] = []
+        for line in out.splitlines():
+            low = line.lower()
+            if not any(k in low for k in ("raid bus controller", "[0104]", "megaraid")):
+                continue
+            if any(k in low for k in ("ethernet", "network controller", "usb controller", "sata controller")):
+                continue
+            card_type, series = _card_identity(line)
+            label = f"{card_type} {series}".strip()
+            if label not in found:
+                found.append(label)
         return "；".join(found[:3])
     except Exception:
         return ""
@@ -378,12 +405,15 @@ def _parse_controller(
         _value(info, "PCI Address") or _value(basics, "PCI Address")
     )
     model = _value(basics, "Model") or _value(info, "Product Name") or "MegaRAID"
+    card_type, card_series = _card_identity(model)
     controller: dict[str, Any] = {
         "id": cid,
         "index": index,
         "kind": "raid",
         "kind_label": "硬件 RAID 卡",
         "model": normalize_text(model),
+        "card_type": card_type,
+        "card_series": card_series,
         "serial": normalize_text(_value(basics, "Serial Number") or _value(info, "Serial Number")),
         "firmware": normalize_text(details["version"].get("Firmware Version") or _value(info, "FW Version")),
         "firmware_package": normalize_text(details["version"].get("Firmware Package Build") or _value(info, "FW Package Build")),

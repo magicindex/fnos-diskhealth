@@ -66,6 +66,62 @@ def _fmt_size(size: int | float | None) -> str:
     return f"{value:.2f} PB"
 
 
+def _raid_smart_complete(result: dict[str, Any]) -> bool:
+    return bool(result.get("available")) and bool(
+        result.get("attributes") or result.get("scsi") or result.get("nvme") or result.get("passed") is not None
+    )
+
+
+def _read_raid_smart(primary_bus: int, did: Any) -> dict[str, Any]:
+    """优先使用控制器序号对应 /dev/bus，失败时探测其他 ioctl 节点。"""
+    buses = [primary_bus] + [index for index in range(0, 8) if index != primary_bus]
+    first: dict[str, Any] | None = None
+    for bus in buses:
+        node = f"/dev/bus/{bus}"
+        if not os.path.exists(node):
+            continue
+        result = smart.read_smart(
+            node,
+            device_type=f"megaraid,{did}",
+            guard_standby=False,
+            timeout=45,
+        )
+        if first is None:
+            first = result
+        if _raid_smart_complete(result):
+            result = dict(result)
+            result["_smart_bus"] = bus
+            return result
+    if first is None:
+        return {
+            "available": False,
+            "passed": None,
+            "power_mode": None,
+            "temperature_c": None,
+            "power_on_hours": None,
+            "rotation_rate": None,
+            "self_test": None,
+            "attributes": [],
+            "scsi": {},
+            "sas": {},
+            "nvme": {},
+            "vendor": "",
+            "product": "",
+            "revision": "",
+            "protocol_name": "",
+            "scsi_version": "",
+            "form_factor": "",
+            "temperature_trip_c": None,
+            "interface_speed": "",
+            "messages": [],
+            "error": "未找到可用的 /dev/bus ioctl 节点",
+            "exit_code": 1,
+        }
+    result = dict(first)
+    result["_smart_bus"] = primary_bus
+    return result
+
+
 def collect_all() -> tuple[dict[str, Any], list[str]]:
     started = time.time()
     clear_run_cache()
@@ -160,13 +216,7 @@ def collect_all() -> tuple[dict[str, Any], list[str]]:
                 if controller["id"] == disk["controller_id"]:
                     bus = controller.get("smart_bus") or 0
                     break
-            func = partial(
-                smart.read_smart,
-                f"/dev/bus/{bus}",
-                device_type=f"megaraid,{did}",
-                guard_standby=False,
-                timeout=45,
-            )
+            func = partial(_read_raid_smart, bus, did)
         else:
             device = disk.get("device") or ""
             if not device:
@@ -206,6 +256,9 @@ def collect_all() -> tuple[dict[str, Any], list[str]]:
 
     for disk in disks:
         info = results.get(disk["id"]) or {}
+        smart_bus = info.pop("_smart_bus", None)
+        if smart_bus is not None:
+            disk["smart_bus"] = smart_bus
         disk["smart"] = info
         disk["smart_metrics"] = smart.metrics(info)
         protocol = str(info.get("protocol") or "").upper()

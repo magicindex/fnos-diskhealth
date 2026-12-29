@@ -1,4 +1,4 @@
-# RAID 阵列健康 v1.10.70
+# RAID 阵列健康 v1.10.71
 
 ## 审核问题修复
 
@@ -17,6 +17,7 @@
 - 实际访问地址：`/app/com-cyberzero-diskhealth-main`
 - 干净安装后 `@appdata/.../data` 与 `@appconf/...` 归属 `diskhealth`，非 root Web 进程可保存设置
 - **LSI 9364-8i / storcli**：新增 storcli64 自动回退
+- **MegaRAID SATA SMART 节点探测**：`/dev/bus/N` 开启失败时自动尝试其他 ioctl 节点，修复 `INQUIRY failed` 导致只显示 SCSI 错误计数器的问题
 - **控制器信息展示**：控制器卡片增加卡类型、卡系列标签（如 MegaRAID / 9364-8i）
 - **诊断提示优化**：未检测到 RAID 时不再列出网卡等具体 PCI 设备，仅汇总 RAID 控制器类型/系列
 - 继续使用飞牛开发者证书签名，包名 `com.cyberzero.diskhealth`
@@ -24,14 +25,14 @@
 ## 安装包
 
 ```text
-com.cyberzero.diskhealth_1.10.70_amd64.fpk
-SHA256：6e91620a2b2b10e529b4f50a7048883f5ef78aaa1d72bbbe7f41f2a3960cb449
+com.cyberzero.diskhealth_1.10.71_amd64.fpk
+SHA256：c359500dd89b57ec134a019061002bcd056354ea013cf57cb5cb755ebf227439
 ```
 
 ## 安装与升级
 
 ```bash
-fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.70_amd64.fpk --volume-id 1 --yes
+fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.71_amd64.fpk --volume-id 1 --yes
 ```
 
 - 商店版包名为 `com.cyberzero.diskhealth`

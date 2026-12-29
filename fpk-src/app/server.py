@@ -35,7 +35,7 @@ GATEWAY_SOCKET_FD = os.environ.get("GATEWAY_SOCKET_FD", "").strip()
 APP_BASE_PATH = os.environ.get("APP_BASE_PATH", "").strip().rstrip("/")
 AUTH_MODE = os.environ.get("AUTH_MODE", "cookie").strip().lower()
 GATEWAY_MODE = AUTH_MODE == "gateway" or bool(GATEWAY_SOCKET)
-APP_VERSION = os.environ.get("APP_VERSION", "1.10.70").strip() or "1.10.70"
+APP_VERSION = os.environ.get("APP_VERSION", "1.10.71").strip() or "1.10.71"
 APP_BUILD = os.environ.get("APP_BUILD", "2026-11-23").strip() or "2026-11-23"
 APP_NAME = "RAID 阵列健康"
 APP_SUBTITLE = "HARDWARE RAID・ARRAY MONITOR"
@@ -792,7 +792,9 @@ class Handler(BaseHTTPRequestHandler):
         if disk is None:
             return self._json({"error": "未找到该磁盘"}, 404)
         if disk.get("kind") == "raid":
-            index = int("".join(ch for ch in str(disk.get("controller_id")) if ch.isdigit()) or 0)
+            index = disk.get("smart_bus")
+            if index is None:
+                index = int("".join(ch for ch in str(disk.get("controller_id")) if ch.isdigit()) or 0)
             raw = smart.read_raw(f"/dev/bus/{index}", f"megaraid,{disk.get('did')}")
         else:
             raw = smart.read_raw(disk.get("device") or "", disk.get("device_type") or None)

@@ -53,7 +53,7 @@
 - **fnOS 单点登录**：复用 NAS 用户 / 2FA，不建立本地账号密码。
 - **默认只读**：监控页面只执行 `perccli ... show` 与 `smartctl -a`；写操作必须通过管理员安全码控制台显式执行。
 
-## 本次修复（v1.10.70）
+## 本次修复（v1.10.71）
 
 - **ZFS 池识别**：HBA 直通卡下的 ZFS RAIDZ / mirror 池现在会显示在对应控制器卡片内，并标记成员盘的 `ZFS RAIDZ2` 等类型
 - **ZFS 解析修复**：兼容 zpool 转义换行/制表符，支持 `/dev/disk/by-partuuid/*` 成员路径
@@ -70,10 +70,10 @@
 
 ### 方式一：飞牛应用中心（FPK，推荐）
 
-安装包见 GitHub 的 **v1.10.70 Releases** 附件 `com.cyberzero.diskhealth_1.10.70_amd64.fpk`。在 fnOS 应用中心选择「手动安装」并选中该文件，或使用：
+安装包见 GitHub 的 **v1.10.71 Releases** 附件 `com.cyberzero.diskhealth_1.10.71_amd64.fpk`。在 fnOS 应用中心选择「手动安装」并选中该文件，或使用：
 
 ```bash
-fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.70_amd64.fpk --volume-id 1 --yes
+fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.71_amd64.fpk --volume-id 1 --yes
 ```
 
 安装后从应用中心打开「RAID 阵列健康」。入口是 **`/app/diskhealth`**：fnOS 统一网关先校验登录态，再把请求转发到应用内的 Unix Socket，所以**打开即走 fnOS 登录，不需要在页面里再登录一次**。
@@ -194,13 +194,13 @@ ${TRIM_APPDEST}/app.sock  →  server.py（鉴权门禁 + 静态页 + JSON API +
                                 ├─ collector.py ─┬─ perccli64 /c0 show J
                                 │                ├─ /c0/eall/sall show all J
                                 │                ├─ /c0/vall show all J
-                                │                ├─ smartctl -d megaraid,<DID> -a -j /dev/bus/0
+                                │                ├─ smartctl -d megaraid,<DID> -a -j /dev/bus/<N>
                                 │                └─ smartctl /dev/sdX（HBA/SATA/NVMe）
                                 └─ Monitor（后台 120s）→ 快照缓存 + 健康变化事件
 ```
 
 - RAID 卡识别：`perccli64 show J` 枚举控制器；盘位来自 `EID:Slt`。
-- 物理盘 SMART：`smartctl -d megaraid,<DID> -a -j /dev/bus/<控制器序号>`。
+- 物理盘 SMART：`smartctl -d megaraid,<DID> -a -j /dev/bus/<N>`，优先控制器序号，失败时自动探测其他节点。
 - HBA 直连盘：`lsblk` + sysfs 识别控制器与通道，`smartctl -a -j` 自动识别 SAS / SATA。
 - 空槽位不会显示（perccli 不返回空槽），页面只呈现实际存在的磁盘。
 - Docker 独立端口模式使用同一套采集代码，仅鉴权方式不同（见上一节）。
@@ -463,7 +463,7 @@ AI 分析会同时发送控制器参数、背板 / 扩展器、SES 槽位和磁�
 ### 全新安装
 
 ```bash
-fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.70_amd64.fpk --volume-id 1 --yes
+fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.71_amd64.fpk --volume-id 1 --yes
 ```
 
 安装后从应用中心打开，入口为 `/app/diskhealth`。
@@ -513,7 +513,7 @@ fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.70_amd64.fpk --volume-id 
 页脚新增：
 
 - 应用名 `RAID 阵列健康`
-- 当前版本 `v1.10.70`
+- 当前版本 `v1.10.71`
 - `© 2026 cyberzero`
 - 「关于」入口
 
@@ -624,7 +624,7 @@ fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.70_amd64.fpk --volume-id 
 | `AI_INSECURE_TLS` | `0` | AI 接口使用自签 HTTPS 时设为 `1` |
 | `AI_DATA_DIR` | 同 `DATA_DIR` | AI 配置与报告目录 |
 | `HISTORY_RETENTION_DAYS` | `180` | SQLite 历史保留天数 |
-| `APP_VERSION` | `1.10.70` | 页脚 / 关于弹窗显示的应用版本 |
+| `APP_VERSION` | `1.10.71` | 页脚 / 关于弹窗显示的应用版本 |
 | `APP_BUILD` | `2026-11-23` | 页脚 / 关于弹窗显示的构建日期 |
 
 `data/` 下会生成：
@@ -639,7 +639,7 @@ fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.70_amd64.fpk --volume-id 
 
 ```
 disk-health/
-├── com.cyberzero.diskhealth_1.10.70_amd64.fpk  # 本地打包产物，不提交仓库；见 Releases
+├── com.cyberzero.diskhealth_1.10.71_amd64.fpk  # 本地打包产物，不提交仓库；见 Releases
 ├── fpk-src/             # FPK 源：manifest / ui/config / cmd / icons
 │   ├── manifest
 │   ├── app/             # 安装到 ${TRIM_APPDEST} 的代码与静态资源

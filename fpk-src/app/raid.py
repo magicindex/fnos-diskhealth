@@ -157,7 +157,10 @@ def enumerate_controllers(log) -> tuple[list[dict[str, Any]], list[str]]:
     tools = _tools()
     if not tools:
         log("未找到 perccli64 / storcli64，跳过 RAID 采集")
-        return [], ["未找到 perccli64 或 storcli64，RAID 卡数据不可用"]
+        pci = _pci_raid_info()
+        if not pci:
+            return [], []
+        return [], [f"检测到 {pci}，但未找到 perccli64/storcli64；如为 RAID 模式请安装对应管理工具"]
     warnings: list[str] = []
     data: dict[str, Any] = {}
     overview: dict[int, dict[str, Any]] = {}
@@ -173,16 +176,15 @@ def enumerate_controllers(log) -> tuple[list[dict[str, Any]], list[str]]:
                 overview = {to_int(item.get("Ctl")): item for item in (candidate.get("System Overview") or []) if isinstance(item, dict)}
                 count = candidate_count
                 break
-            warnings.append(f"{os.path.basename(tool)} 未返回控制器")
+            log(f"{os.path.basename(tool)} 未返回控制器")
         except PercError as exc:
-            warnings.append(str(exc))
             log(str(exc))
     if count <= 0 or not _ACTIVE_TOOL:
         pci = _pci_raid_info()
-        detail = "服务器未检测到 MegaRAID / PERC 控制器"
-        if pci:
-            detail += f"；PCI 发现：{pci}"
-        detail += "。请确认 9364-8i 处于 RAID 模式、megaraid_sas 驱动已加载，或安装 storcli64。"
+        if not pci:
+            return [], []
+        detail = f"检测到 {pci}，但未读取到 RAID 控制器"
+        detail += "。请确认控制器处于 RAID 模式、megaraid_sas 驱动已加载，或安装匹配版本的 storcli64。"
         return [], warnings + [detail]
 
     controllers: list[dict[str, Any]] = []

@@ -32,6 +32,9 @@ SHA256：1472704cbea3ff5a4f6d6b2fd35714ab5382e6ba193e100665e116adf0334c9d
 
 ## 安装与升级
 
+> **升级提示**：如果升级安装失败，请先卸载旧版本，再重新安装即可。卸载前请备份应用数据、安全码和历史记录。
+
+
 ```bash
 fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.72_amd64.fpk --volume-id 1 --yes
 ```

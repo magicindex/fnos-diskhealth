@@ -466,11 +466,13 @@ AI 分析会同时发送控制器参数、背板 / 扩展器、SES 槽位和磁�
 fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.72_amd64.fpk --volume-id 1 --yes
 ```
 
-安装后从应用中心打开，入口为 `/app/diskhealth`。
+安装后从应用中心打开，入口为 `/app/com-cyberzero-diskhealth-main`。
 
 ### 升级
 
 - 优先使用应用中心「手动安装」覆盖升级，不要先卸载应用
+- 如果升级安装失败，请先卸载旧版本，再重新安装即可
+- 卸载前请备份应用数据、安全码和历史记录
 - 卸载后应用数据目录可能被重置，历史趋势和审计日志可能丢失
 - 升级前备份重要数据，并记录当前 RAID / ZFS 状态
 - 保留旧版本安装包，必要时回退

@@ -1,4 +1,4 @@
-# RAID 阵列健康 v1.10.72
+# RAID 阵列健康 v1.10.73
 
 ## 审核问题修复
 
@@ -19,6 +19,7 @@
 - **LSI 9364-8i / storcli**：新增 storcli64 自动回退
 - **`/dev/bus` 自动探测**：`/dev/bus/N` 开启失败时自动尝试其他 ioctl 节点，修复 `INQUIRY failed` 导致只显示 SCSI 错误计数器的问题
 - **无 RAID 卡告警静默**：完全没有硬件 RAID 卡时不再弹出采集警告；仅当 PCI 发现 RAID 控制器但读取失败时提示
+- **告警筛选可取消**：点击顶部告警横幅筛选后，再次点击同一横幅可恢复“全部状态”，也可使用“清空筛选”
 - **控制器信息展示**：控制器卡片增加卡类型、卡系列标签（如 MegaRAID / 9364-8i）
 - **诊断提示优化**：未检测到 RAID 时不再列出网卡等具体 PCI 设备，仅汇总 RAID 控制器类型/系列
 - 继续使用飞牛开发者证书签名，包名 `com.cyberzero.diskhealth`
@@ -26,8 +27,8 @@
 ## 安装包
 
 ```text
-com.cyberzero.diskhealth_1.10.72_amd64.fpk
-SHA256：1472704cbea3ff5a4f6d6b2fd35714ab5382e6ba193e100665e116adf0334c9d
+com.cyberzero.diskhealth_1.10.73_amd64.fpk
+SHA256：07d108334c6f6035fbe829c63698c6d2c9ada51b40626dd925f33212e8dc9de8
 ```
 
 ## 安装与升级
@@ -36,7 +37,7 @@ SHA256：1472704cbea3ff5a4f6d6b2fd35714ab5382e6ba193e100665e116adf0334c9d
 
 
 ```bash
-fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.72_amd64.fpk --volume-id 1 --yes
+fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.73_amd64.fpk --volume-id 1 --yes
 ```
 
 - 商店版包名为 `com.cyberzero.diskhealth`

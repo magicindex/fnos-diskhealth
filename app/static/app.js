@@ -1003,8 +1003,14 @@
     $("#banner").addEventListener("click", (event) => {
       const health = event.currentTarget.dataset.health;
       if (!health) return;
-      state.health = health;
-      $("#f-health").value = health;
+      // 再次点击当前告警横幅时取消筛选，回到全部硬盘列表。
+      if (state.health === health) {
+        state.health = "";
+        $("#f-health").value = "";
+      } else {
+        state.health = health;
+        $("#f-health").value = health;
+      }
       renderTable();
     });
 

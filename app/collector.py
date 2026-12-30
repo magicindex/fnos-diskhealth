@@ -78,6 +78,17 @@ def _raid_smart_complete(result: dict[str, Any], interface: str = "") -> bool:
     return bool(result.get("attributes") or result.get("scsi") or result.get("nvme") or result.get("passed") is not None)
 
 
+def _raid_device_types(interface: str, did: Any) -> list[str]:
+    """MegaRAID 后的 SATA 盘必须使用 sat+megaraid，SAS 盘使用 megaraid。"""
+    value = (interface or "").upper()
+    if "SATA" in value or "ATA" in value:
+        return [f"sat+megaraid,{did}"]
+    if "SAS" in value:
+        return [f"megaraid,{did}"]
+    # 接口未知时优先按 SATA 透传尝试，再回退纯 megaraid。
+    return [f"sat+megaraid,{did}", f"megaraid,{did}"]
+
+
 def _read_raid_smart(primary_bus: int, did: Any, interface: str = "") -> dict[str, Any]:
     """优先使用控制器序号对应 /dev/bus，失败时探测其他 ioctl 节点。"""
     buses = [primary_bus] + [index for index in range(0, 8) if index != primary_bus]
@@ -86,18 +97,20 @@ def _read_raid_smart(primary_bus: int, did: Any, interface: str = "") -> dict[st
         node = f"/dev/bus/{bus}"
         if not os.path.exists(node):
             continue
-        result = smart.read_smart(
-            node,
-            device_type=f"megaraid,{did}",
-            guard_standby=False,
-            timeout=45,
-        )
-        if first is None:
-            first = result
-        if _raid_smart_complete(result, interface):
-            result = dict(result)
-            result["_smart_bus"] = bus
-            return result
+        for device_type in _raid_device_types(interface, did):
+            result = smart.read_smart(
+                node,
+                device_type=device_type,
+                guard_standby=False,
+                timeout=45,
+            )
+            if first is None:
+                first = result
+            if _raid_smart_complete(result, interface):
+                result = dict(result)
+                result["_smart_bus"] = bus
+                result["_smart_device_type"] = device_type
+                return result
     if first is None:
         return {
             "available": False,
@@ -263,8 +276,11 @@ def collect_all() -> tuple[dict[str, Any], list[str]]:
     for disk in disks:
         info = results.get(disk["id"]) or {}
         smart_bus = info.pop("_smart_bus", None)
+        smart_device_type = info.pop("_smart_device_type", None)
         if smart_bus is not None:
             disk["smart_bus"] = smart_bus
+        if smart_device_type:
+            disk["smart_device_type"] = smart_device_type
         disk["smart"] = info
         disk["smart_metrics"] = smart.metrics(info)
         protocol = str(info.get("protocol") or "").upper()

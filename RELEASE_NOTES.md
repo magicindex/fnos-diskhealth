@@ -28,7 +28,7 @@
 
 ```text
 com.cyberzero.diskhealth_1.10.74_amd64.fpk
-SHA256：a14dda43b059ae506755511a484be5c679bd25e1f5e2573e7bd284230f5c0460
+SHA256：cf226e892703dad9f360f2e670c6bdc21b2bcd2a9dcc28fc8080ed16273a9aa4
 ```
 
 ## 安装与升级

@@ -66,13 +66,19 @@ def _fmt_size(size: int | float | None) -> str:
     return f"{value:.2f} PB"
 
 
-def _raid_smart_complete(result: dict[str, Any]) -> bool:
-    return bool(result.get("available")) and bool(
-        result.get("attributes") or result.get("scsi") or result.get("nvme") or result.get("passed") is not None
-    )
+def _raid_smart_complete(result: dict[str, Any], interface: str = "") -> bool:
+    error = str(result.get("error") or "").lower()
+    if any(token in error for token in ("inquiry failed", "open device", "smart command failed")):
+        return False
+    if not result.get("available"):
+        return False
+    if "sata" in interface.lower() or "ata" in interface.lower():
+        # SATA 盘必须拿到 ATA SMART 属性表，不能把降级的 SCSI 计数器当成成功。
+        return bool(result.get("attributes"))
+    return bool(result.get("attributes") or result.get("scsi") or result.get("nvme") or result.get("passed") is not None)
 
 
-def _read_raid_smart(primary_bus: int, did: Any) -> dict[str, Any]:
+def _read_raid_smart(primary_bus: int, did: Any, interface: str = "") -> dict[str, Any]:
     """优先使用控制器序号对应 /dev/bus，失败时探测其他 ioctl 节点。"""
     buses = [primary_bus] + [index for index in range(0, 8) if index != primary_bus]
     first: dict[str, Any] | None = None
@@ -88,7 +94,7 @@ def _read_raid_smart(primary_bus: int, did: Any) -> dict[str, Any]:
         )
         if first is None:
             first = result
-        if _raid_smart_complete(result):
+        if _raid_smart_complete(result, interface):
             result = dict(result)
             result["_smart_bus"] = bus
             return result
@@ -216,7 +222,7 @@ def collect_all() -> tuple[dict[str, Any], list[str]]:
                 if controller["id"] == disk["controller_id"]:
                     bus = controller.get("smart_bus") or 0
                     break
-            func = partial(_read_raid_smart, bus, did)
+            func = partial(_read_raid_smart, bus, did, str(disk.get("interface") or ""))
         else:
             device = disk.get("device") or ""
             if not device:

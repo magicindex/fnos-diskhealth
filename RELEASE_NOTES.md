@@ -1,4 +1,4 @@
-# RAID 阵列健康 v1.10.73
+# RAID 阵列健康 v1.10.74
 
 ## 审核问题修复
 
@@ -27,8 +27,8 @@
 ## 安装包
 
 ```text
-com.cyberzero.diskhealth_1.10.73_amd64.fpk
-SHA256：07d108334c6f6035fbe829c63698c6d2c9ada51b40626dd925f33212e8dc9de8
+com.cyberzero.diskhealth_1.10.74_amd64.fpk
+SHA256：a14dda43b059ae506755511a484be5c679bd25e1f5e2573e7bd284230f5c0460
 ```
 
 ## 安装与升级
@@ -37,7 +37,7 @@ SHA256：07d108334c6f6035fbe829c63698c6d2c9ada51b40626dd925f33212e8dc9de8
 
 
 ```bash
-fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.73_amd64.fpk --volume-id 1 --yes
+fnos-cli app install-fpk com.cyberzero.diskhealth_1.10.74_amd64.fpk --volume-id 1 --yes
 ```
 
 - 商店版包名为 `com.cyberzero.diskhealth`
